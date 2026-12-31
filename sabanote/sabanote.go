@@ -268,10 +268,7 @@ func findReport(db *sql.DB, time int64) (string, bool, error) {
 			return "", false, err
 		}
 	}
-	postedBool := false
-	if posted == 1 {
-		postedBool = true
-	}
+	postedBool := posted == 1
 	return report, postedBool, nil
 }
 
@@ -298,7 +295,11 @@ func handleInfo(client *mackerel.Client, opts *sabanoteOpts) *checkers.Checker {
 	if err != nil {
 		return checkers.Unknown(fmt.Sprintf("failed to create sabanote.db: %v", err))
 	}
-	defer db.Close()
+	defer func() {
+		if closeErr := db.Close(); closeErr != nil && opts.Verbose {
+			fmt.Fprintf(os.Stderr, "[info] failed to close db: %v\n", closeErr)
+		}
+	}()
 
 	err = createTable(db)
 	if err != nil {
@@ -406,10 +407,7 @@ func getAlerts(client *mackerel.Client, opts *sabanoteOpts) (bool, []*mackerel.A
 		}
 	}
 	if resp.NextID != "" {
-		for {
-			if maxNumAlerts <= len(resp.Alerts) {
-				break
-			}
+		for len(resp.Alerts) < maxNumAlerts {
 			nextResp, err := client.FindAlertsByNextID(resp.NextID)
 			if err != nil {
 				return false, nil, err
@@ -548,9 +546,9 @@ func getPSInfo_windows(opts *sabanoteOpts) ([]byte, error) {
 }
 
 func replaceTitle(title string, alert *mackerel.Alert, opts *sabanoteOpts) string {
-	title = strings.Replace(title, "<HOST>", opts.Host, -1)
-	title = strings.Replace(title, "<ALERT>", alert.ID, -1)
-	title = strings.Replace(title, "<TIME>", fmt.Sprintf("%v", time.Unix(alert.OpenedAt, 0)), -1)
+	title = strings.ReplaceAll(title, "<HOST>", opts.Host)
+	title = strings.ReplaceAll(title, "<ALERT>", alert.ID)
+	title = strings.ReplaceAll(title, "<TIME>", fmt.Sprintf("%v", time.Unix(alert.OpenedAt, 0)))
 	return title
 }
 
