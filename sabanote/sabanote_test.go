@@ -62,7 +62,7 @@ func TestParseArgs_Alert(t *testing.T) {
 	assert.Equal(t, fmt.Errorf("both --mem and --cmd cannot be specified"), err, "--cmd and --mem conflict")
 
 	_, err = parseArgs(strings.Split(fmt.Sprintf("alert -m MONITOR --cmd %s/missing", dir), " "))
-	assert.Equal(t, fmt.Errorf(fmt.Sprintf("not found %s/missing", dir)), err, "missing file")
+	assert.Equal(t, fmt.Errorf("not found %s/missing", dir), err, "missing file")
 
 	_, err = parseArgs(strings.Split("alert -m MONITOR --alert-frequency 1", " "))
 	assert.Equal(t, fmt.Errorf("the value of --alert-frequency must be in the range 2 to 30, or 0"), err, "alert-frequency range under")
@@ -141,7 +141,7 @@ func TestParseArgs_Annotation(t *testing.T) {
 	assert.Equal(t, fmt.Errorf("both --mem and --cmd cannot be specified"), err, "--cmd and --mem conflict")
 
 	_, err = parseArgs(strings.Split(fmt.Sprintf("annotation -m MONITOR -s SERVICE -r ROLE --cmd %s/missing", dir), " "))
-	assert.Equal(t, fmt.Errorf(fmt.Sprintf("not found %s/missing", dir)), err, "missing file")
+	assert.Equal(t, fmt.Errorf("not found %s/missing", dir), err, "missing file")
 
 	_, err = parseArgs(strings.Split("annotation -m MONITOR -s SERVICE -r ROLE --alert-frequency 1", " "))
 	assert.Equal(t, fmt.Errorf("the value of --alert-frequency must be in the range 2 to 30, or 0"), err, "alert-frequency range under")
