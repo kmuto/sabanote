@@ -17,7 +17,7 @@ func main() {
 	}
 }
 
-func Do() error {
+func Do() (err error) {
 	if len(os.Args) != 2 {
 		fmt.Println("show-sabanote <dbfile>")
 		return nil
@@ -27,7 +27,12 @@ func Do() error {
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer func() {
+		closeErr := db.Close()
+		if err == nil {
+			err = closeErr
+		}
+	}()
 
 	rows, err := db.Query("SELECT value FROM metainfo WHERE key = 'lastAlertChecked' LIMIT 1")
 	var t int64

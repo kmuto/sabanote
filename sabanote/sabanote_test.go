@@ -52,7 +52,9 @@ func TestParseArgs_Alert(t *testing.T) {
 	assert.Equal(t, 29, opts.Delay, "delay accepts 29")
 
 	dir, _ := os.MkdirTemp("", "sabanote-test")
-	defer os.RemoveAll(dir)
+	defer func() {
+		assert.NoError(t, os.RemoveAll(dir))
+	}()
 	_ = os.WriteFile(filepath.Join(dir, "exists"), []byte{1}, 0644)
 
 	opts, _ = parseArgs(strings.Split(fmt.Sprintf("alert -m MONITOR --cmd %s/exists", dir), " "))
@@ -62,7 +64,7 @@ func TestParseArgs_Alert(t *testing.T) {
 	assert.Equal(t, fmt.Errorf("both --mem and --cmd cannot be specified"), err, "--cmd and --mem conflict")
 
 	_, err = parseArgs(strings.Split(fmt.Sprintf("alert -m MONITOR --cmd %s/missing", dir), " "))
-	assert.Equal(t, fmt.Errorf(fmt.Sprintf("not found %s/missing", dir)), err, "missing file")
+	assert.Equal(t, fmt.Errorf("not found %s/missing", dir), err, "missing file")
 
 	_, err = parseArgs(strings.Split("alert -m MONITOR --alert-frequency 1", " "))
 	assert.Equal(t, fmt.Errorf("the value of --alert-frequency must be in the range 2 to 30, or 0"), err, "alert-frequency range under")
@@ -131,7 +133,9 @@ func TestParseArgs_Annotation(t *testing.T) {
 	assert.Equal(t, 29, opts.Delay, "delay accepts 29")
 
 	dir, _ := os.MkdirTemp("", "sabanote-test")
-	defer os.RemoveAll(dir)
+	defer func() {
+		assert.NoError(t, os.RemoveAll(dir))
+	}()
 	_ = os.WriteFile(filepath.Join(dir, "exists"), []byte{1}, 0644)
 
 	opts, _ = parseArgs(strings.Split(fmt.Sprintf("annotation -m MONITOR -s SERVICE -r ROLE --cmd %s/exists", dir), " "))
@@ -141,7 +145,7 @@ func TestParseArgs_Annotation(t *testing.T) {
 	assert.Equal(t, fmt.Errorf("both --mem and --cmd cannot be specified"), err, "--cmd and --mem conflict")
 
 	_, err = parseArgs(strings.Split(fmt.Sprintf("annotation -m MONITOR -s SERVICE -r ROLE --cmd %s/missing", dir), " "))
-	assert.Equal(t, fmt.Errorf(fmt.Sprintf("not found %s/missing", dir)), err, "missing file")
+	assert.Equal(t, fmt.Errorf("not found %s/missing", dir), err, "missing file")
 
 	_, err = parseArgs(strings.Split("annotation -m MONITOR -s SERVICE -r ROLE --alert-frequency 1", " "))
 	assert.Equal(t, fmt.Errorf("the value of --alert-frequency must be in the range 2 to 30, or 0"), err, "alert-frequency range under")
@@ -225,7 +229,10 @@ func AlertServer(jsonMarshal []byte) *httptest.Server {
 		}
 
 		res.Header()["Content-Type"] = []string{"application/json"}
-		fmt.Fprint(res, string(respJSON))
+		_, err := fmt.Fprint(res, string(respJSON))
+		if err != nil {
+			panic(err)
+		}
 	}))
 
 	return ts
@@ -389,7 +396,9 @@ func TestMatchAlert(t *testing.T) {
 
 func TestWriteInfo(t *testing.T) {
 	dir, _ := os.MkdirTemp("", "sabanote-test")
-	defer os.RemoveAll(dir)
+	defer func() {
+		assert.NoError(t, os.RemoveAll(dir))
+	}()
 
 	opts := &sabanoteOpts{
 		StateDir: dir,
@@ -400,7 +409,9 @@ func TestWriteInfo(t *testing.T) {
 	}
 
 	db, _ := sql.Open("sqlite", filepath.Join(opts.StateDir, "sabanote.db"))
-	defer db.Close()
+	defer func() {
+		assert.NoError(t, db.Close())
+	}()
 	_ = createTable(db)
 
 	_ = writeInfo(db, 1000, opts)
@@ -412,7 +423,9 @@ func TestWriteInfo(t *testing.T) {
 
 func TestPostInfo_Alert(t *testing.T) {
 	dir, _ := os.MkdirTemp("", "sabanote-test")
-	defer os.RemoveAll(dir)
+	defer func() {
+		assert.NoError(t, os.RemoveAll(dir))
+	}()
 
 	alertCmd := AlertCmd{
 		CommonCmd: CommonCmd{Before: 3},
@@ -428,7 +441,9 @@ func TestPostInfo_Alert(t *testing.T) {
 	}
 
 	db, _ := sql.Open("sqlite", filepath.Join(opts.StateDir, "sabanote.db"))
-	defer db.Close()
+	defer func() {
+		assert.NoError(t, db.Close())
+	}()
 	_ = createTable(db)
 
 	_ = writeInfo(db, 1000-60*4, opts)
@@ -470,7 +485,9 @@ func TestPostInfo_Alert(t *testing.T) {
 
 func TestPostInfo_Annotation(t *testing.T) {
 	dir, _ := os.MkdirTemp("", "sabanote-test")
-	defer os.RemoveAll(dir)
+	defer func() {
+		assert.NoError(t, os.RemoveAll(dir))
+	}()
 
 	annotationCmd := AnnotationCmd{
 		CommonCmd: CommonCmd{Before: 3},
@@ -489,7 +506,9 @@ func TestPostInfo_Annotation(t *testing.T) {
 	}
 
 	db, _ := sql.Open("sqlite", filepath.Join(opts.StateDir, "sabanote.db"))
-	defer db.Close()
+	defer func() {
+		assert.NoError(t, db.Close())
+	}()
 	_ = createTable(db)
 
 	_ = writeInfo(db, 1000-60*4, opts)
@@ -537,7 +556,9 @@ func TestPostInfo_Annotation(t *testing.T) {
 
 func TestDeleteOld(t *testing.T) {
 	dir, _ := os.MkdirTemp("", "sabanote-test")
-	defer os.RemoveAll(dir)
+	defer func() {
+		assert.NoError(t, os.RemoveAll(dir))
+	}()
 
 	opts := &sabanoteOpts{
 		StateDir: dir,
@@ -545,7 +566,9 @@ func TestDeleteOld(t *testing.T) {
 	}
 
 	db, _ := sql.Open("sqlite", filepath.Join(opts.StateDir, "sabanote.db"))
-	defer db.Close()
+	defer func() {
+		assert.NoError(t, db.Close())
+	}()
 	_ = createTable(db)
 
 	_ = writeInfo(db, 100000-60*60*6-1, opts) // 6h+1 ago
@@ -567,7 +590,9 @@ func TestDeleteOld(t *testing.T) {
 
 func TestVacuumDB(t *testing.T) {
 	dir, _ := os.MkdirTemp("", "sabanote-test")
-	defer os.RemoveAll(dir)
+	defer func() {
+		assert.NoError(t, os.RemoveAll(dir))
+	}()
 
 	opts := &sabanoteOpts{
 		StateDir: dir,
@@ -576,7 +601,9 @@ func TestVacuumDB(t *testing.T) {
 
 	sqlfile := filepath.Join(opts.StateDir, "sabanote.db")
 	db, _ := sql.Open("sqlite", sqlfile)
-	defer db.Close()
+	defer func() {
+		assert.NoError(t, db.Close())
+	}()
 	_ = createTable(db)
 
 	for i := 0; i < 1000; i++ {
